@@ -146,7 +146,7 @@ namespace Brainrot
             string stage=bossWave?"БОСС":gm.Spawner.Waves.Stage;int remaining=bossWave?0:Mathf.CeilToInt(gm.Spawner.Waves.Remaining);
             int alive=gm.Spawner.Active.Count;
             bool clearing=gm.Spawner.Waves.WaitingForClear;
-            if(stage!=shownStage||remaining!=shownRemaining||alive!=shownAlive){shownStage=stage;shownRemaining=remaining;shownAlive=alive;stageText.text=clearing?"ЗАЧИСТКА":gm.Spawner.Waves.Resting?"ЛАВКА ОТКРЫТА":stage=="ПОДКРЕПЛЕНИЯ"?"ПОДКРЕПЛЕНИЯ":$"{stage} · {remaining} с";}
+            if(stage!=shownStage||remaining!=shownRemaining||alive!=shownAlive){shownStage=stage;shownRemaining=remaining;shownAlive=alive;stageText.text=clearing?"ЗАЧИСТКА":gm.Spawner.Waves.Resting?"ЛАВКА ОТКРЫТА":bossWave?"БОЙ С БОССОМ":stage=="ПОДКРЕПЛЕНИЯ"?"ПОДКРЕПЛЕНИЯ":$"{stage} · {remaining} с";}
             int resolved=gm.Spawner.WaveResolved,planned=gm.Spawner.WavePlanned;
             if(resolved!=shownWaveResolved||planned!=shownWavePlanned){shownWaveResolved=resolved;shownWavePlanned=planned;waveProgressText.text=bossWave?(resolved>0?"БОСС ПОБЕЖДЁН":"БОЙ С БОССОМ"):planned>0?$"ПРОЙДЕНО {Mathf.Min(resolved,planned)} / {planned}":"ПОДГОТОВКА";}
             waveMeter.Set(gm.Spawner.WaveCompletion);

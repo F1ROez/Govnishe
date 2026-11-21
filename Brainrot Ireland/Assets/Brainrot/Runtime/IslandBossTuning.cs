@@ -23,6 +23,7 @@ namespace Brainrot
         [Range(.4f,8),Tooltip("Передышка перед выбором новой атаки, с.")]public float AttackInterval=1.4f;
         [Range(.3f,4),Tooltip("Основная читаемая подготовка атаки, с.")]public float Windup=1;
         [Range(.3f,5),Tooltip("Окно контратаки после сильной серии, с.")]public float Recovery=1.1f;
+        [Range(0,.2f),Tooltip("Сглаживание переходов между позами босса, с. Не меняет время предупреждений и попаданий.")]public float PoseBlendSeconds=.09f;
         [Range(.5f,5),Tooltip("Оглушение от столкновения либо освобождения игрока, с.")]public float StunSeconds=2;
         [Range(.1f,.9f),Tooltip("Доля HP для второй фазы.")]public float PhaseThreshold=.5f;
         [Range(0,1),Tooltip("Умеренный рост HP каждые пять волн; ограничен потолком.")]public float HealthGrowth=.35f;

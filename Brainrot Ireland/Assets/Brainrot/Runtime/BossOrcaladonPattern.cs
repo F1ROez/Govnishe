@@ -154,6 +154,7 @@ namespace Brainrot
                         float range=FistRange(),arc=fist==2?110:68;
                         encounter.ConeHit(origin,committed,range,arc,fist==2?1.15f:.7f,Mathf.Max(0,T.Knockback)*(fist==2?1:.5f));
                         encounter.HideWarnings();GameAudio.Impact(fist==2,false,1);
+                        HitEffects.Burst(origin+committed*Mathf.Min(range,encounter.Radius+1.4f)+Vector3.up*.4f,new Color(1,.69f,.27f),fist==2?12:6,0);
                         if(fist==2)Recover(Mathf.Max(2,T.Recovery));else Enter(BossOrcaStage.FistGap,.25f);
                     }
                     return;
@@ -171,7 +172,10 @@ namespace Brainrot
                     return;
             }
         }
-        void Enter(BossOrcaStage stage,float seconds){Stage=stage;duration=Mathf.Max(.05f,seconds);clock=0;}
+        void Enter(BossOrcaStage stage,float seconds){Stage=stage;duration=Mathf.Max(.05f,seconds);clock=0;
+            if(stage==BossOrcaStage.QuakeWindup||stage==BossOrcaStage.GrabWindup||stage==BossOrcaStage.ChargeWindup||stage==BossOrcaStage.ChargeRedirect||stage==BossOrcaStage.FistWindup)GameAudio.PlayBossWindup();
+            else if(stage==BossOrcaStage.ChargeRun)GameAudio.PlayBossRush();
+        }
         void Recover(float seconds){encounter.HideWarnings();Enter(BossOrcaStage.Recovery,seconds);}
         void Stun(float seconds){encounter.HideWarnings();Enter(BossOrcaStage.Stunned,seconds);}
         void DrawQuake(float progress){encounter.WarnCircle(0,origin,AreaRadius,progress);}

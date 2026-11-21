@@ -182,7 +182,7 @@ namespace Brainrot
                 else if((mask&(int)RunChallenge.CleanWave)==0)GoalText="ЦЕЛЬ: ПРОЙДИ ВОЛНУ БЕЗ УРОНА";
                 else if((mask&(int)RunChallenge.WaveTen)==0)GoalText="ЦЕЛЬ: ДОБЕРИСЬ ДО ВОЛНЫ 10 — "+wave+" / 10";
                 else GoalText="ЛИЧНЫЙ РЕКОРД: ВОЛНА "+best+" · СЛЕДУЮЩИЙ РУБЕЖ: "+((wave/5+1)*5);
-                var plan=WaveChallenges.ForWave(wave);WaveEventText=plan.Title;
+                WaveEventText=BossSystem.IsBossWave(wave)?"ИСПЫТАНИЕ БОССА":WaveChallenges.ForWave(wave).Title;
             }
             var player=game.Player;var combat=player!=null?player.Combat:null;
             bool touch=Application.isMobilePlatform;

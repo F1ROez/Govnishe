@@ -10,8 +10,9 @@ namespace Brainrot
         static Vector2[] BuildCircle(){var points=new Vector2[49];for(int i=0;i<points.Length;i++){float a=i*Mathf.PI*2/(points.Length-1);points[i]=new Vector2(Mathf.Cos(a),Mathf.Sin(a));}return points;}
         sealed class Mark {
             public LineRenderer Edge,Border;public MeshRenderer Fill;public Transform Droplet;public Transform[] Limbs;
-            public readonly Vector3[] CirclePoints=new Vector3[49],LanePoints=new Vector3[6],ConePoints=new Vector3[27];
+            public readonly Vector3[] CirclePoints=new Vector3[49],LanePoints=new Vector3[27],ConePoints=new Vector3[27];
             public readonly MaterialPropertyBlock Block=new MaterialPropertyBlock();
+            public bool CircleGeometry;public Vector3 Center;public float Radius,Width=-1;public Color Color;public Vector3[] Geometry;
             public void Hide(){if(Edge!=null)Edge.enabled=Border.enabled=false;if(Fill!=null)Fill.enabled=false;if(Droplet!=null)Droplet.gameObject.SetActive(false);if(Limbs!=null)foreach(var limb in Limbs)limb.gameObject.SetActive(false);}
         }
         enum HazardType {None,Wave,Ink,Tentacle}
@@ -35,17 +36,21 @@ namespace Brainrot
             renderer.sharedMaterial=SharedMaterial();renderer.useWorldSpace=true;renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;renderer.numCapVertices=2;renderer.numCornerVertices=2;return renderer;
         }
         static Color ColorFor(BossWarning type)=>type==BossWarning.Charge?new Color(1,.15f,.12f):type==BossWarning.Special?new Color(.08f,.91f,1):new Color(1,.49f,.07f);
-        void Draw(Mark mark,Vector3[] points,Color color,float width=.13f){
-            mark.Edge.enabled=mark.Border.enabled=true;mark.Edge.positionCount=mark.Border.positionCount=points.Length;
-            mark.Edge.widthMultiplier=width;mark.Border.widthMultiplier=width+.09f;
-            mark.Edge.SetPositions(points);mark.Border.SetPositions(points);
+        void Draw(Mark mark,Vector3[] points,Color color,float width=.13f,bool geometryChanged=true){
+            mark.Edge.enabled=mark.Border.enabled=true;
+            if(mark.Edge.positionCount!=points.Length)mark.Edge.positionCount=mark.Border.positionCount=points.Length;
+            if(geometryChanged||mark.Geometry!=points){mark.Edge.SetPositions(points);mark.Border.SetPositions(points);mark.Geometry=points;}
+            if(mark.Width==width&&mark.Color==color)return;
+            mark.Width=width;mark.Color=color;mark.Edge.widthMultiplier=width;mark.Border.widthMultiplier=width+.09f;
             mark.Block.SetColor(BaseColor,new Color(.035f,.07f,.08f,.85f));mark.Block.SetColor(ColorId,new Color(.035f,.07f,.08f,.85f));mark.Border.SetPropertyBlock(mark.Block);
             mark.Block.SetColor(BaseColor,color);mark.Block.SetColor(ColorId,color);mark.Edge.SetPropertyBlock(mark.Block);
         }
         void CircleMark(Mark mark,Vector3 center,float radius,Color color,float width=.13f){
             center.y=.11f;
-            for(int i=0;i<mark.CirclePoints.Length;i++)mark.CirclePoints[i]=center+new Vector3(unitCircle[i].x,0,unitCircle[i].y)*radius;
-            Draw(mark,mark.CirclePoints,color,width);
+            bool changed=!mark.CircleGeometry||mark.Center!=center||mark.Radius!=radius;
+            if(changed)for(int i=0;i<mark.CirclePoints.Length;i++)mark.CirclePoints[i]=center+new Vector3(unitCircle[i].x,0,unitCircle[i].y)*radius;
+            mark.CircleGeometry=true;mark.Center=center;mark.Radius=radius;
+            Draw(mark,mark.CirclePoints,color,width,changed);
         }
         Mark Warning(int slot){slot=Mathf.Clamp(slot,0,warnings.Length-1);return warnings[slot]??(warnings[slot]=CreateMark("Предупреждение босса "+slot));}
         public void Circle(int slot,Vector3 center,float radius,float progress,BossWarning type){
@@ -53,11 +58,20 @@ namespace Brainrot
         }
         public void Lane(int slot,Vector3 origin,Vector3 direction,float length,float halfWidth,float progress){
             var mark=Warning(slot);origin.y=.11f;direction.y=0;direction=direction.sqrMagnitude>.0001f?direction.normalized:Vector3.forward;
-            var side=Vector3.Cross(Vector3.up,direction)*Mathf.Max(.1f,halfWidth);var end=origin+direction*Mathf.Max(0,length);var p=mark.LanePoints;
-            p[0]=origin-side;p[1]=end-side;p[2]=end;p[3]=end+side;p[4]=origin+side;p[5]=p[0];Draw(mark,p,Color.Lerp(ColorFor(BossWarning.Charge),Color.white,Mathf.Clamp01(progress)*.2f));
+            mark.CircleGeometry=false;
+            var side=Vector3.Cross(Vector3.up,direction);var end=origin+direction*Mathf.Max(0,length);var p=mark.LanePoints;float width=Mathf.Max(.1f,halfWidth);
+            // SweptHitXZ is a capsule, including the rounded start/end. Display that
+            // same capsule: standing just behind a rectangular warning must not be an unseen hit.
+            for(int i=0;i<=12;i++){
+                var front=unitCircle[(36+i*2)%48];var back=unitCircle[12+i*2];
+                p[i]=end+(direction*front.x+side*front.y)*width;
+                p[i+13]=origin+(direction*back.x+side*back.y)*width;
+            }
+            p[26]=p[0];Draw(mark,p,Color.Lerp(ColorFor(BossWarning.Charge),Color.white,Mathf.Clamp01(progress)*.2f));
         }
         public void Cone(int slot,Vector3 origin,Vector3 direction,float range,float degrees,float progress){
             var mark=Warning(slot);origin.y=.11f;direction.y=0;direction=direction.sqrMagnitude>.0001f?direction.normalized:Vector3.forward;var side=Vector3.Cross(Vector3.up,direction);var p=mark.ConePoints;p[0]=p[26]=origin;
+            mark.CircleGeometry=false;
             for(int i=0;i<25;i++){float angle=Mathf.Lerp(-degrees*.5f,degrees*.5f,i/24f)*Mathf.Deg2Rad;p[i+1]=origin+(direction*Mathf.Cos(angle)+side*Mathf.Sin(angle))*range;}
             Draw(mark,p,Color.Lerp(ColorFor(BossWarning.Area),Color.white,Mathf.Clamp01(progress)*.2f));
         }
@@ -114,7 +128,12 @@ namespace Brainrot
                     if(h.Age<h.Delay){CircleMark(h.Mark,h.Center,.2f,ColorFor(BossWarning.Area),.22f);continue;}
                     CircleMark(h.Mark,h.Center,Mathf.Max(.2f,radius),ColorFor(BossWarning.Area),.43f);
                     if(!h.Hit){
-                        if(BossWaveGeometry.SweptRingHit(tracked?previousPlayer:position,position,h.Center,before,radius,.26f)){h.Hit=true;boss.Hit(h.Center,h.Damage,6);}
+                        // Test only the part of the player's motion during which this ring exists.
+                        // A slow frame must not hit a player who crossed the centre before a delayed ring began.
+                        var previous=tracked?previousPlayer:position;
+                        float start=Mathf.Clamp01((h.Delay-oldAge)/dt),end=Mathf.Clamp01((h.Life-oldAge)/dt);
+                        var from=Vector3.Lerp(previous,position,start);var to=Vector3.Lerp(previous,position,end);
+                        if(end>=start&&BossWaveGeometry.SweptRingHit(from,to,h.Center,before,radius,.26f)){h.Hit=true;boss.Hit(h.Center,h.Damage,6);}
                     }
                 }else if(h.Type==HazardType.Ink){
                     if(h.Age<.32f){

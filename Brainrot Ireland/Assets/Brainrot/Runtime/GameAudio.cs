@@ -100,6 +100,9 @@ namespace Brainrot
         public static void PlayDash(){var audio=Ensure();if(audio!=null)audio.Emit(audio.dash,.18f);}
         public static void PlayHurt(){var audio=Ensure();if(audio!=null)audio.Emit(audio.hurt,.28f);}
         public static void PlayMarketAppear(){var audio=Ensure();if(audio!=null)audio.Emit(audio.market,.20f);}
+        public static void PlayBossWindup(){var audio=Ensure();if(audio!=null)audio.Emit(audio.heavySwing,.17f,.65f);}
+        public static void PlayBossRush(){var audio=Ensure();if(audio!=null)audio.Emit(audio.throwWhoosh,.30f,.65f);}
+        public static void PlayBossBite(){var audio=Ensure();if(audio!=null)audio.Emit(audio.hit,.26f,.70f);}
         public static void Impact(bool heavy,bool critical,int hits)
         {
             if(hits<=0)return;var audio=Ensure();if(audio==null)return;

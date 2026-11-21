@@ -47,9 +47,9 @@ namespace Brainrot
             // Physics support below the ocean: tumbling bodies cannot fall forever outside the sand.
             var support=new GameObject("Дно для физических тел",typeof(BoxCollider));support.transform.SetParent(root,false);support.transform.position=new Vector3(0,-.8f,0);support.GetComponent<BoxCollider>().size=new Vector3(160,.3f,160);
             var water = Shader.Find("Brainrot/TropicalWater");
-            var ocean=GameBalance.Current.Ocean;
+            var ocean=GameBalance.Current.Ocean??new OceanTuning();
             var waterMat = water != null ? Own(new Material(water)) : WorldMaterial(ocean.DeepColor, "Ocean");
-            waterMat.name="Bright turquoise ocean with white rolling surf";
+            waterMat.name="Tropical ocean — rolling swell, sky reflection and lace surf";
             if(water!=null)
             {
                 waterMat.SetColor("_BaseColor",ocean.DeepColor);
@@ -57,12 +57,23 @@ namespace Brainrot
                 waterMat.SetFloat("_WaveSpeed",ocean.WaveSpeed);
                 waterMat.SetFloat("_WaveScale",ocean.WaveScale);
                 waterMat.SetFloat("_WaveStrength",ocean.WaveStrength);
+                waterMat.SetFloat("_SwellHeight",Mathf.Clamp(ocean.SwellHeight,0,3));
+                waterMat.SetFloat("_SwellLength",Mathf.Clamp(ocean.SwellLength,.5f,2));
+                waterMat.SetFloat("_Choppiness",Mathf.Clamp01(ocean.Choppiness));
+                waterMat.SetFloat("_ReflectionStrength",Mathf.Clamp01(ocean.ReflectionStrength));
+                waterMat.SetFloat("_FoamStrength",Mathf.Clamp(ocean.FoamStrength,0,2));
+                waterMat.SetFloat("_Smoothness",Mathf.Clamp(ocean.Smoothness,.3f,.98f));
                 waterMat.SetColor("_FoamColor",new Color(.94f,.995f,.97f));
                 waterMat.SetFloat("_CausticStrength",.23f);
                 // Match the skirt/ocean intersection, rather than the dry arena disk.
                 waterMat.SetVector("_Shoreline",new Vector4(22.58f,.30f,.17f,16));
             }
-            Primitive("Endless ocean", PrimitiveType.Plane, root, new Vector3(0,-.43f,0), new Vector3(400,1,400), waterMat);
+            var oceanMesh=Own(OceanSurface.BuildMesh());
+            if(water==null)oceanMesh.RecalculateNormals();
+            oceanMesh.UploadMeshData(true);
+            var sea=MeshObject("Endless ocean",root,new Vector3(0,-.43f,0),oceanMesh,waterMat);
+            var seaRenderer=sea.GetComponent<MeshRenderer>();seaRenderer.shadowCastingMode=ShadowCastingMode.Off;
+            seaRenderer.receiveShadows=false;seaRenderer.motionVectorGenerationMode=MotionVectorGenerationMode.ForceNoMotion;
             // Animated foam now lives in the water shader; no opaque floating foam ring.
             // Shore colour is blended smoothly by the ocean shader instead of a hard turquoise ring.
             for (int i = 0; i < 13; i++)

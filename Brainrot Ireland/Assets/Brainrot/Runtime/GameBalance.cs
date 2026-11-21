@@ -277,5 +277,11 @@ namespace Brainrot
         [Range(0,2)]public float WaveSpeed=.6f;
         [Range(.05f,2)]public float WaveScale=.45f;
         [Range(0,.5f)]public float WaveStrength=.12f;
+        [Range(0,3),Tooltip("Высота объёмной зыби. У кромки берега волны плавно затухают.")]public float SwellHeight=.7f;
+        [Range(.5f,2),Tooltip("Длина объёмных волн; больше — длиннее и спокойнее зыбь.")]public float SwellLength=1;
+        [Range(0,1),Tooltip("Горизонтальное заострение гребней. Не меняет физику острова.")]public float Choppiness=.45f;
+        [Range(0,1),Tooltip("Отражение окружения по углу взгляда; без дополнительной камеры.")]public float ReflectionStrength=.8f;
+        [Range(.3f,.98f),Tooltip("Гладкость отражения и солнечного блика.")]public float Smoothness=.82f;
+        [Range(0,2),Tooltip("Количество прибрежной пены и белых гребней.")]public float FoamStrength=1;
     }
 }

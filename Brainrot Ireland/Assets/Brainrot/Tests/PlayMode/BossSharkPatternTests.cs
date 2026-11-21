@@ -81,5 +81,17 @@ namespace Brainrot.Tests
             Assert.AreEqual(SharkBossAction.Recovery,pattern.Action);Assert.GreaterOrEqual(pattern.StateDuration,1);
             pattern.Reset();Assert.AreEqual(SharkBossAction.Approach,pattern.Action);Assert.AreEqual(0,pattern.BiteNumber);
         }
+        [UnityTest]public IEnumerator BiteDamageWaitsUntilTheVisibleStrikeAndStompWaitsForTheFoot(){
+            yield return new WaitForSeconds(1.3f);Assert.IsTrue(game.Player.CanReceiveBossAttack);
+            Until(SharkBossAction.BiteWindup);
+            game.Player.transform.position=encounter.Position+pattern.CommittedDirection*2;
+            float before=game.Player.Health;pattern.Tick(pattern.StateDuration+.01f);
+            pattern.Tick(.14f);Assert.AreEqual(before,game.Player.Health,"The first half of the bite is still the visible forward swing.");
+            pattern.Tick(.07f);Assert.Less(game.Player.Health,before,"Damage must accompany the visible contact, before recovery.");
+            Until(SharkBossAction.StompWindup);pattern.Tick(pattern.StateDuration+.01f);
+            Assert.AreEqual(SharkBossAction.Stomping,pattern.Action);pattern.Tick(.19f);
+            Assert.AreEqual(0,encounter.ActiveHazards,"A raised foot must not emit an invisible early shockwave.");
+            pattern.Tick(.13f);Assert.AreEqual(1,encounter.ActiveHazards);
+        }
     }
 }

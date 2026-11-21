@@ -46,5 +46,38 @@ namespace Brainrot.Tests
             Assert.IsTrue(BossEncounter.InCone(Vector3.forward*3,Vector3.zero,Vector3.forward,3,90));
             Assert.IsFalse(BossEncounter.InCone(Vector3.right*2,Vector3.zero,Vector3.forward,3,90));
         }
+        [Test]public void ChargeWarningIncludesTheSameRoundedCapsAsSweptContact(){
+            Boss.WarnLane(0,Vector3.zero,Vector3.forward,8,2,0);
+            var lines=Boss.GetComponentsInChildren<LineRenderer>();bool found=false;
+            foreach(var line in lines){
+                if(!line.enabled||line.positionCount!=27)continue;found=true;
+                var bounds=new Bounds(line.GetPosition(0),Vector3.zero);
+                for(int i=1;i<line.positionCount;i++)bounds.Encapsulate(line.GetPosition(i));
+                Assert.AreEqual(-2,bounds.min.z,.001f);Assert.AreEqual(10,bounds.max.z,.001f);
+                Assert.AreEqual(-2,bounds.min.x,.001f);Assert.AreEqual(2,bounds.max.x,.001f);
+                Assert.Less(Vector3.Distance(line.GetPosition(0),line.GetPosition(26)),.001f);
+            }
+            Assert.IsTrue(found,"A visible swept charge contour must be present before launch.");
+        }
+        [UnityTest]public IEnumerator DelayedRingCannotDamageAPlayerWhoCrossedBeforeItsBirth(){
+            yield return new WaitForSeconds(1.3f);Assert.IsTrue(game.Player.CanReceiveBossAttack);
+            var boss=Boss;var arena=boss.GetComponent<BossArenaEffects>();
+            game.Player.transform.position=Vector3.left*2;arena.Tick(.01f);
+            boss.Shockwave(Vector3.zero,6,2,1,1);
+            float before=game.Player.Health;game.Player.transform.position=Vector3.right*10;
+            arena.Tick(2);
+            Assert.AreEqual(before,game.Player.Health,"The player was already outside the ring before its delayed start.");
+            boss.Tentacle(game.Player.transform.position,1,.5f);arena.Tick(.6f);
+            Assert.Less(game.Player.Health,before,"Control: the same player must receive an active, visible hazard hit.");
+        }
+        [UnityTest]public IEnumerator LethalImpactCannotRecreateHazardsAfterDeathCancelsTheAttack(){
+            yield return new WaitForSeconds(1.3f);
+            var boss=Boss;game.Player.Stats.MaxHealth=1;game.Player.Heal(0);
+            boss.CircleHit(game.Player.transform.position,2);
+            Assert.AreEqual(GameState.Dead,game.State);Assert.AreEqual(0,boss.ActiveHazards);
+            // A pattern may still return from the lethal CircleHit in the same call stack.
+            boss.Shockwave(Vector3.zero,6,3);boss.Ink(Vector3.zero,2,4);boss.Tentacle(Vector3.zero,2,1);
+            Assert.AreEqual(0,boss.ActiveHazards,"Post-hit continuation cannot undo synchronous cancellation.");
+        }
     }
 }

@@ -26,6 +26,7 @@ namespace Brainrot
         public bool CaptureFinished{get;private set;}
         public float CaptureProgress=>Capturing?Mathf.Clamp01(captureClock/Mathf.Max(.1f,captureDuration)):1;
         public int ActiveHazards=>arena!=null?arena.ActiveHazards:0;
+        bool CanAct=>IsActive&&Enemy!=null&&Enemy.Alive&&GameManager.Instance!=null&&GameManager.Instance.IsPlaying&&Player!=null&&Player.Health>0;
         IBossPattern pattern;BossArenaEffects arena;BossVisualDriver driver;
         float phaseClock,stunClock,captureClock,nextCapture;bool throwCapture,wasPaused;
         readonly RaycastHit[] hits=new RaycastHit[48];
@@ -58,7 +59,7 @@ namespace Brainrot
             pattern?.Tick(dt);
         }
         public void HitReaction(){driver?.NotifyHit();}
-        public void Pose(BossPose pose,float progress,float strength=1){driver?.SetPose(pose,Mathf.Clamp01(progress),strength);}
+        public void Pose(BossPose pose,float progress,float strength=1){if(CanAct)driver?.SetPose(pose,Mathf.Clamp01(progress),strength);}
         public void Face(Vector3 direction,float dt){direction.y=0;if(direction.sqrMagnitude>.0001f)transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(direction),1-Mathf.Exp(-7*Mathf.Max(0,dt)));}
         bool Environment(Collider collider)=>collider!=null&&!collider.isTrigger&&collider.bounds.max.y>.4f&&!collider.transform.IsChildOf(transform)&&collider.GetComponentInParent<EnemyController>()==null&&collider.GetComponentInParent<PlayerController>()==null;
         public bool ChargeMove(Vector3 direction,float distance,out bool blocked){
@@ -77,9 +78,9 @@ namespace Brainrot
             ChargeMove(displacement/distance,distance,out bool blocked);
             if(blocked){var tangent=Vector3.Cross(Vector3.up,displacement.normalized);ChargeMove(tangent,distance*.5f,out _);}
         }
-        public void WarnCircle(int slot,Vector3 center,float radius,float progress,BossWarning color=BossWarning.Area)=>arena?.Circle(slot,center,Mathf.Max(.1f,radius),progress,color);
-        public void WarnLane(int slot,Vector3 origin,Vector3 dir,float length,float halfWidth,float progress)=>arena?.Lane(slot,origin,dir,length,halfWidth,progress);
-        public void WarnCone(int slot,Vector3 origin,Vector3 dir,float range,float degrees,float progress)=>arena?.Cone(slot,origin,dir,range,degrees,progress);
+        public void WarnCircle(int slot,Vector3 center,float radius,float progress,BossWarning color=BossWarning.Area){if(CanAct)arena?.Circle(slot,center,Mathf.Max(.1f,radius),progress,color);}
+        public void WarnLane(int slot,Vector3 origin,Vector3 dir,float length,float halfWidth,float progress){if(CanAct)arena?.Lane(slot,origin,dir,length,halfWidth,progress);}
+        public void WarnCone(int slot,Vector3 origin,Vector3 dir,float range,float degrees,float progress){if(CanAct)arena?.Cone(slot,origin,dir,range,degrees,progress);}
         public void HideWarnings()=>arena?.HideWarnings();
         public static bool InCircle(Vector3 point,Vector3 center,float radius){point.y=center.y=0;return (point-center).sqrMagnitude<=radius*radius;}
         public static bool InCone(Vector3 point,Vector3 center,Vector3 direction,float radius,float degrees){
@@ -92,11 +93,13 @@ namespace Brainrot
             Player.TakeDamage(Damage*Mathf.Max(0,multiplier),source,knockback);
         }
         public void Shockwave(Vector3 center,float radius,float speed,float damageMultiplier=1,float delay=0){
+            if(!CanAct)return;
             arena?.Shockwave(center,radius,speed,damageMultiplier,delay);
-            if(delay<=0){HitEffects.Burst(center+Vector3.up*.1f,new Color(.95f,.76f,.43f),18,0);GameAudio.Impact(true,false,1);if(Player!=null&&InCircle(Player.transform.position,center,14))Player.BossCameraImpulse(.09f);}
+            if(delay<=0)GroundImpact(center);
         }
-        public void Ink(Vector3 center,float radius,float duration,float slowMultiplier=.55f)=>arena?.Ink(center,radius,duration,slowMultiplier);
-        public void Tentacle(Vector3 center,float radius,float delay,float damageMultiplier=1)=>arena?.Tentacle(center,radius,delay,damageMultiplier);
+        public void GroundImpact(Vector3 center){if(!CanAct)return;HitEffects.Burst(center+Vector3.up*.1f,new Color(.95f,.76f,.43f),18,0);GameAudio.Impact(true,false,1);if(InCircle(Player.transform.position,center,14))Player.BossCameraImpulse(.09f);}
+        public void Ink(Vector3 center,float radius,float duration,float slowMultiplier=.55f){if(CanAct)arena?.Ink(center,radius,duration,slowMultiplier);}
+        public void Tentacle(Vector3 center,float radius,float delay,float damageMultiplier=1){if(CanAct)arena?.Tentacle(center,radius,delay,damageMultiplier);}
         public bool TryCapture(float duration=2.5f,bool throwPlayer=false,float range=0){
             if(!IsActive||Player==null||Time.time<nextCapture||!InCircle(Player.transform.position,Position,Mathf.Max(.5f,range>0?range:Kind==IslandBossKind.Orcaladon?Settings.GrabRange:Settings.CaptureRange))||!Player.BeginBossCapture(this))return false;
             Capturing=true;CaptureEscaped=CaptureFinished=false;captureClock=0;captureDuration=Mathf.Max(.6f,duration);throwCapture=throwPlayer;nextCapture=Time.time+8;return true;

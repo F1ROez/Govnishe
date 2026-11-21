@@ -5,6 +5,18 @@ namespace Brainrot.Tests
 {
     public sealed class AlphaValidationBuildTests
     {
+        [TestCase("Brainrot/TropicalWater")]
+        [TestCase("Brainrot/TropicalSky")]
+        [TestCase("Brainrot/ToonCharacter")]
+        public void IslandShadersHaveNoUnityImportErrors(string name)
+        {
+            var shader=Shader.Find(name);Assert.IsNotNull(shader,"Missing island shader: "+name);
+            var errors=new System.Text.StringBuilder();
+            foreach(var message in ShaderUtil.GetShaderMessages(shader))
+                if(message.severity==UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error)
+                    errors.AppendLine(message.file+":"+message.line+" "+message.message);
+            Assert.IsFalse(ShaderUtil.ShaderHasError(shader),errors.ToString());
+        }
         [TestCase("BrainrotIreland.exe",true)]
         [TestCase("BrainrotIreland_Data/Managed/Brainrot.Runtime.dll",true)]
         [TestCase("BrainrotIreland_BackUpThisFolder_ButDontShipItWithYourGame/source.cpp",false)]

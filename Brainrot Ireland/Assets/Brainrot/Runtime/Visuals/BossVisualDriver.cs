@@ -19,6 +19,7 @@ namespace Brainrot
         Transform[] sharkLegs;
         Animator animator;bool animatorWasEnabled,controlling,generated,initialized;
         float flinch;
+        Vector3[] transitionPositions,transitionScales;Quaternion[] transitionRotations;float transitionAge;
         BossPose pose;float progress,strength=1,phase,movePhase;Vector3 lastPosition;bool tracked;
         public bool HasArticulatedRig=>rest.Count>1;
         public int DrivenBoneCount=>rest.Count;
@@ -52,6 +53,7 @@ namespace Brainrot
                 tentacleAxes.Add(radial.sqrMagnitude>.00001f?Vector3.Cross(Vector3.up,radial.normalized):Vector3.right);
             }
             if(character!=null&&ownedSkins.Count>0)character.RefreshFeedbackRenderers();
+            transitionPositions=new Vector3[rest.Count];transitionScales=new Vector3[rest.Count];transitionRotations=new Quaternion[rest.Count];
             initialized=true;TakeControl();
         }
         static Transform Find(Transform root,string name){
@@ -75,6 +77,7 @@ namespace Brainrot
         }
         void TakeControl(){
             if(controlling)return;controlling=true;tracked=false;phase=movePhase=0;pose=BossPose.Idle;progress=0;
+            CaptureTransition();
             if(animator!=null){animatorWasEnabled=animator.enabled;animator.enabled=false;}
             for(int i=0;i<originalRenderers.Count;i++)if(originalRenderers[i]!=null)originalRenderers[i].enabled=false;
             for(int i=0;i<ownedSkins.Count;i++)if(ownedSkins[i]!=null)ownedSkins[i].enabled=originalVisible[i];
@@ -92,7 +95,22 @@ namespace Brainrot
         }
         public void SetPose(BossPose value,float normalized,float amplitude=1){
             if(!initialized||enemy==null)return;
-            TakeControl();pose=value;progress=Mathf.Clamp01(normalized);strength=Mathf.Clamp(amplitude,0,2);
+            TakeControl();if(value!=pose)CaptureTransition();pose=value;progress=Mathf.Clamp01(normalized);strength=Mathf.Clamp(amplitude,0,2);
+        }
+        void CaptureTransition(){
+            transitionAge=0;if(transitionPositions==null)return;
+            for(int i=0;i<rest.Count;i++){var bone=rest[i].Bone;if(bone==null)continue;transitionPositions[i]=bone.localPosition;transitionRotations[i]=bone.localRotation;transitionScales[i]=bone.localScale;}
+        }
+        void BlendTransition(float dt){
+            float seconds=enemy!=null&&enemy.BossEncounter!=null?Mathf.Clamp(enemy.BossEncounter.Settings.PoseBlendSeconds,0,.2f):0;
+            if(seconds<=0||transitionPositions==null||transitionAge>=seconds)return;
+            transitionAge+=dt;float weight=Mathf.SmoothStep(0,1,Mathf.Clamp01(transitionAge/seconds));
+            for(int i=0;i<rest.Count;i++){
+                var bone=rest[i].Bone;if(bone==null)continue;
+                bone.localPosition=Vector3.Lerp(transitionPositions[i],bone.localPosition,weight);
+                bone.localRotation=Quaternion.Slerp(transitionRotations[i],bone.localRotation,weight);
+                bone.localScale=Vector3.Lerp(transitionScales[i],bone.localScale,weight);
+            }
         }
         public void NotifyHit(){flinch=.10f;}
         void LateUpdate(){
@@ -104,6 +122,7 @@ namespace Brainrot
             if(tracked)movePhase=Mathf.Repeat(movePhase+Mathf.Min(delta.magnitude,2)*1.9f,Mathf.PI*2);
             lastPosition=enemy.transform.position;tracked=true;
             Sample(pose,progress,strength);
+            BlendTransition(dt);
             if(flinch>0){Rotate(body!=null?body:motion,-2.5f*Mathf.Sin(flinch/.10f*Mathf.PI),0,0);flinch=Mathf.Max(0,flinch-dt);}
         }
         /// <summary>Deterministic sampling for previews/tests; never changes combat clocks or actor transforms.</summary>

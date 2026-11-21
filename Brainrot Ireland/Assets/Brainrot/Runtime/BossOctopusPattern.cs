@@ -53,6 +53,7 @@ namespace Brainrot
                     if(age<duration)return;
                     encounter.Position=target;
                     encounter.CircleHit(target,AreaRadius,1.1f,8);
+                    encounter.GroundImpact(target);
                     encounter.Shockwave(target,AreaRadius+3.5f,7,.65f,.18f);
                     Recover(Mathf.Max(1.1f,Settings.Recovery));return;
                 case BossOctopusPhase.Tentacles:
@@ -116,7 +117,9 @@ namespace Brainrot
             encounter.WarnCircle(0,encounter.Position,Mathf.Max(2,Settings.CaptureRange),0,BossWarning.Special);
         }
         void Recover(float seconds){encounter.HideWarnings();Enter(BossOctopusPhase.Recovery,seconds);}
-        void Enter(BossOctopusPhase value,float seconds){phase=value;age=0;duration=Mathf.Max(.05f,seconds);}
+        void Enter(BossOctopusPhase value,float seconds){phase=value;age=0;duration=Mathf.Max(.05f,seconds);
+            if(value==BossOctopusPhase.Jump||value==BossOctopusPhase.Tentacles||value==BossOctopusPhase.Ink||value==BossOctopusPhase.GrabAim)GameAudio.PlayBossWindup();
+        }
         static Vector3 Flat(Vector3 value){value.y=0;return value;}
         public static Vector3 LockLanding(Vector3 requested,float radius){
             requested.y=0;return IslandMap.ClampToLand(requested,Mathf.Clamp(radius,.7f,6)+1);

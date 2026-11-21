@@ -63,13 +63,13 @@ namespace Brainrot
                     }
                     return;
                 case SharkBossAction.BiteWindup:
-                    c.Face(direction,dt);DrawBite();c.Pose(BossPose.Windup,Progress);
+                    c.Face(direction,dt);DrawBite();c.Pose(BitePose,Progress*.65f);
                     if(age>=duration){Enter(SharkBossAction.Biting,.28f);hit=false;}
                     return;
                 case SharkBossAction.Biting:
-                    DrawBite();c.Pose(bite==0?BossPose.BiteLeft:bite==1?BossPose.BiteRight:BossPose.BiteHeavy,Progress);
-                    if(!hit&&Progress>=.35f){
-                        hit=true;c.ConeHit(c.Position,direction,BiteRange,BiteAngle,bite==2?1.2f:.75f,bite==2?8:3);
+                    DrawBite();c.Pose(BitePose,.65f+Progress*.35f);
+                    if(!hit&&Progress>=.70f){
+                        hit=true;c.ConeHit(c.Position,direction,BiteRange,BiteAngle,bite==2?1.2f:.75f,bite==2?8:3);GameAudio.PlayBossBite();
                     }
                     if(age>=duration){
                         c.HideWarnings();bite++;
@@ -77,12 +77,12 @@ namespace Brainrot
                     }
                     return;
                 case SharkBossAction.StompWindup:
-                    c.Pose(BossPose.Stomp,Progress*.5f);c.WarnCircle(0,c.Position,Mathf.Max(3,c.Settings.StompRadius),Progress);
+                    c.Pose(BossPose.Stomp,Progress*.65f);c.WarnCircle(0,c.Position,Mathf.Max(3,c.Settings.StompRadius),Progress);
                     if(age>=duration){Enter(SharkBossAction.Stomping,.38f);stompSent=false;}
                     return;
                 case SharkBossAction.Stomping:
-                    c.Pose(BossPose.Stomp,.5f+Progress*.5f);
-                    if(!stompSent&&Progress>=.25f){
+                    c.Pose(BossPose.Stomp,.65f+Progress*.35f);
+                    if(!stompSent&&Progress>=.80f){
                         stompSent=true;c.HideWarnings();
                         c.Shockwave(c.Position,Mathf.Max(3,c.Settings.StompRadius),Mathf.Max(2,c.Settings.ShockwaveSpeed),1);
                     }
@@ -117,6 +117,7 @@ namespace Brainrot
         float SpinRadius=>Mathf.Max(c.Radius+.7f,c.Settings.SpinRadius);
         float BiteRange=>Mathf.Max(c.Radius+1,Mathf.Max(2,c.Settings.BiteRange)*(bite==2?1.25f:1));
         float BiteAngle=>bite==2?125:100;
+        BossPose BitePose=>bite==0?BossPose.BiteLeft:bite==1?BossPose.BiteRight:BossPose.BiteHeavy;
         void BeginCharge(Vector3 aim){
             direction=aim;Enter(SharkBossAction.ChargeWindup,Mathf.Max(.5f,c.Settings.ChargeWindup/Tempo));DrawCharge();
         }
@@ -132,7 +133,10 @@ namespace Brainrot
         void BeginStomp(Vector3 aim){direction=aim;c.Face(aim,1);Enter(SharkBossAction.StompWindup,Mathf.Max(.7f,c.Settings.Windup/Tempo));c.WarnCircle(0,c.Position,Mathf.Max(3,c.Settings.StompRadius),0);}
         void BeginSpin(Vector3 aim){direction=aim;Enter(SharkBossAction.SpinWindup,Mathf.Max(.8f,c.Settings.Windup/Tempo));c.WarnCircle(0,c.Position,SpinRadius,0);}
         void Recover(float seconds){c.HideWarnings();Enter(SharkBossAction.Recovery,seconds);}
-        void Enter(SharkBossAction next,float seconds){state=next;age=0;duration=Mathf.Max(.05f,seconds);}
+        void Enter(SharkBossAction next,float seconds){state=next;age=0;duration=Mathf.Max(.05f,seconds);
+            if(next==SharkBossAction.ChargeWindup||next==SharkBossAction.BiteWindup||next==SharkBossAction.StompWindup||next==SharkBossAction.SpinWindup)GameAudio.PlayBossWindup();
+            else if(next==SharkBossAction.Charging)GameAudio.PlayBossRush();
+        }
         static Vector3 Flat(Vector3 value){value.y=0;return value;}
     }
 }
